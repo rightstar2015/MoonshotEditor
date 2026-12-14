@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Moonshot Studio — Single-Gate Clip Review 2.0</title>
+<style>
+  :root {
+    --bg: #0f1117; --panel: #181c25; --card: #212634; --border: #2d3446;
+    --text: #e5e7eb; --muted: #9ca3af; --accent: #6366f1; --green: #22c55e; --amber: #f59e0b; --red: #ef4444;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: "Segoe UI", "Microsoft JhengHei", sans-serif; height: 100vh; display: flex; flex-direction: column; }
+  header { display: flex; align-items: center; justify-content: space-between; padding: 10px 18px; background: var(--panel); border-bottom: 1px solid var(--border); }
+  .title-wrap { display: flex; align-items: center; gap: 12px; }
+  .pill { font-size: 12px; padding: 3px 10px; border-radius: 999px; font-weight: 600; }
+  .pill-ok { background: #14532d; color: #86efac; }
+  .pill-warn { background: #713f12; color: #fde047; }
+  .btn-primary { background: linear-gradient(135deg, #6366f1, #8b5cf6); color: #fff; border: none; padding: 9px 18px; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 14px; }
+  .btn-primary:hover { filter: brightness(1.1); }
+  .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+  main { flex: 1; display: grid; grid-template-columns: 310px 1fr 340px; min-height: 0; }
+  .col { border-right: 1px solid var(--border); display: flex; flex-direction: column; min-height: 0; }
+  .col:last-child { border-right: none; }
+  .col-hdr { padding: 10px 14px; font-weight: 700; font-size: 13px; color: var(--muted); border-bottom: 1px solid var(--border); background: var(--panel); display: flex; justify-content: space-between; }
+  .scroll { flex: 1; overflow-y: auto; padding: 10px; }
+  .clip-card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 10px; margin-bottom: 8px; cursor: pointer; transition: border-color 0.15s; }
+  .clip-card.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .clip-top { display: flex; align-items: center; gap: 8px; }
+  .fmt-tag { font-size: 11px; padding: 2px 6px; border-radius: 4px; font-weight: 700; }
+  .fmt-v { background: #312e81; color: #c7d2fe; }
+  .fmt-h { background: #064e3b; color: #a7f3d0; }
+  .exc-badge { margin-left: auto; background: #78350f; color: #fcd34d; font-size: 11px; padding: 1px 6px; border-radius: 999px; }
+  .preview-box { padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+  video { width: 100%; max-height: 360px; background: #000; border-radius: 8px; }
+  canvas { width: 100%; height: 64px; background: #11151d; border-radius: 6px; border: 1px solid var(--border); }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+  label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
+  input, select { background: var(--card); border: 1px solid var(--border); color: var(--text); padding: 6px 8px; border-radius: 6px; font-size: 13px; }
+  .exc-card { background: #261f14; border: 1px solid #78350f; border-radius: 8px; padding: 10px; margin-bottom: 8px; font-size: 12px; }
+  .exc-card.resolved { opacity: 0.45; border-color: #14532d; background: #13221a; }
+  .btn-sm { background: var(--card); color: var(--text); border: 1px solid var(--border); padding: 4px 8px; border-radius: 5px; cursor: pointer; font-size: 11px; }
+  #deliver-log { background: #0b0d12; border-top: 1px solid var(--border); padding: 8px 16px; font-family: monospace; font-size: 12px; color: #a5b4fc; max-height: 90px; overflow-y: auto; display: none; }
+</style>
+</head>
+<body>
+<header>
+  <div class="title-wrap">
+    <strong>🌙 Moonshot Studio</strong>
+    <span style="color:var(--muted);font-size:13px;" id="stream-name">載入中...</span>
+    <span id="bridge-pill" class="pill pill-warn">Premiere 2024 未連線</span>
+  </div>
+  <div style="display:flex;gap:10px;align-items:center;">
+    <span style="font-size:12px;color:var(--muted);">快捷鍵：空白鍵 播放｜I/O 設進出點｜J/L ±1秒</span>
+    <button id="deliver-btn" class="btn-primary" onclick="confirmAndDeliver()">✅ 確認並送進 Premiere</button>
+  </div>
+</header>
+
+<main>
+  <!-- Left: Candidate List -->
+  <section class="col">
+    <div class="col-hdr">
+      <span>候選片單（單一閘門）</span>
+      <span id="sel-count">0 支</span>
+    </div>
+    <div class="scroll" id="clip-list"></div>
+  </section>
+
+  <!-- Center: Preview + Waveform + Trim -->
+  <section class="col">
+    <div class="col-hdr">
+      <span id="cur-clip-hdr">選擇左側片段檢視</span>
+      <span id="cur-verdict" style="color:#a5b4fc;"></span>
+    </div>
+    <div class="scroll preview-box">
+      <video id="player" controls></video>
+      <div>
+        <div style="font-size:11px;color:var(--muted);margin-bottom:4px;">全場音訊波形（藍）＋ 聊天室熱度（橘）</div>
+        <canvas id="heat-canvas" width="800" height="64"></canvas>
+      </div>
+      <div class="form-row">
+        <label>標題<input id="inp-title" onchange="updateField('title', this.value)" /></label>
+        <label>進點 (秒)<input id="inp-in" type="number" step="0.1" onchange="updateSeg('in', parseFloat(this.value))" /></label>
+        <label>出點 (秒)<input id="inp-out" type="number" step="0.1" onchange="updateSeg('out', parseFloat(this.value))" /></label>
+      </div>
+      <div class="form-row">
+        <label>格式
+          <select id="inp-fmt" onchange="updateField('format', this.value)">
+            <option value="vertical">直式 Shorts</option>
+            <option value="horizontal">橫式精華</option>
+          </select>
+        </label>
+        <label>裁切（Auto-Layout）
+          <select id="inp-crop" onchange="updateSeg('crop', this.value)">
+            <option value="game">game（遊戲區）</option>
+            <option value="face">face（模型臉部）</option>
+            <option value="game_pip">game_pip（全畫面）</option>
+            <option value="wide">wide（原畫面）</option>
+          </select>
+        </label>
+        <label>Shorts 頂部大標<input id="inp-hdr" onchange="updateField('header_title', this.value)" /></label>
+      </div>
+      <div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:4px;">Auto-Layout 自動框選預覽（免手動校正）</div>
+        <img id="layout-img" style="width:100%;max-height:200px;object-fit:contain;border-radius:6px;border:1px solid var(--border);display:none;" />
+      </div>
+    </div>
+  </section>
+
+  <!-- Right: Exception-Only Review + 10s Speaker Naming -->
+  <section class="col">
+    <div class="col-hdr">
+      <span>例外把關（Exception-Only）</span>
+      <span id="exc-total">0 項</span>
+    </div>
+    <div class="scroll">
+      <div id="speaker-panel" style="margin-bottom:14px;display:none;">
+        <div style="font-weight:700;font-size:12px;color:#fcd34d;margin-bottom:6px;">🎙️ 10 秒未知說話者命名</div>
+        <div id="speaker-list"></div>
+      </div>
+      <div id="exc-list"></div>
+    </div>
+  </section>
+</main>
+
+<div id="deliver-log"></div>
+
+<script>
+let STATE = null;
+let CUR_IDX = 0;
+
+function fmtTs(s) {
+  s = Math.max(0, Number(s || 0));
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = Math.floor(s % 60);
+  return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}`;
+}
+
+async function init() {
+  const resp = await fetch("/api/project");
+  STATE = await resp.json();
+  document.getElementById("stream-name").textContent = (STATE.meta.source_video || "").split(/[\\/]/).pop();
+  updateBridgePill(STATE.bridge_connected);
+  if (STATE.layout && STATE.layout.preview_image) {
+    const img = document.getElementById("layout-img");
+    img.src = "/media/frames/auto_layout_preview.jpg";
+    img.style.display = "block";
+  }
+  drawHeatmap();
+  renderSpeakers();
+  renderList();
+  if (STATE.clips.length > 0) selectClip(0);
+  setInterval(pollStatus, 2000);
+}
+
+function updateBridgePill(ok) {
+  const el = document.getElementById("bridge-pill");
+  el.textContent = ok ? "Premiere 2024 已連線" : "Premiere 2024 未連線（將輸出 OTIO/XML）";
+  el.className = "pill " + (ok ? "pill-ok" : "pill-warn");
+}
+
+function drawHeatmap() {
+  const cvs = document.getElementById("heat-canvas");
+  const ctx = cvs.getContext("2d");
+  const W = cvs.width, H = cvs.height;
+  ctx.clearRect(0, 0, W, H);
+  const wf = STATE.waveform || [];
+  if (wf.length) {
+    ctx.fillStyle = "rgba(99, 102, 241, 0.45)";
+    const bw = W / wf.length;
+    wf.forEach((v, i) => {
+      const h = v * H * 0.85;
+      ctx.fillRect(i * bw, H - h, Math.max(1, bw - 0.5), h);
+    });
+  }
+  const ch = STATE.chat_heat || [];
+  const maxC = Math.max(1, ...ch);
+  if (ch.length) {
+    ctx.strokeStyle = "#f59e0b";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ch.forEach((v, i) => {
+      const x = (i / Math.max(1, ch.length - 1)) * W;
+      const y = H - (v / maxC) * (H - 8) - 4;
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+  }
+}
+
+function renderList() {
+  const box = document.getElementById("clip-list");
+  box.innerHTML = "";
+  let sel = 0, totalExc = 0;
+  STATE.clips.forEach((c, idx) => {
+    if (c.selected !== false) sel++;
+    const unres = (c.exceptions || []).filter(e => !e.resolved).length;
+    totalExc += unres;
+    const seg = (c.segments || [])[0] || { in: 0, out: 0 };
+    const div = document.createElement("div");
+    div.className = "clip-card" + (idx === CUR_IDX ? " active" : "");
+    div.onclick = () => selectClip(idx);
+    div.innerHTML = `
+      <div class="clip-top">
+        <input type="checkbox" ${c.selected !== false ? "checked" : ""} onclick="event.stopPropagation(); toggleClip(${idx}, this.checked)" />
+        <span class="fmt-tag ${c.format === 'vertical' ? 'fmt-v' : 'fmt-h'}">${c.format === 'vertical' ? 'Shorts' : '橫式'}</span>
+        <strong style="font-size:13px;">${c.id}</strong>
+        ${unres ? `<span class="exc-badge">⚠ ${unres}</span>` : ""}
+      </div>
+      <div style="margin-top:5px;font-size:13px;font-weight:600;">${c.title}</div>
+      <div style="margin-top:3px;font-size:11px;color:var(--muted);">${fmtTs(seg.in)}–${fmtTs(seg.out)} (${Math.round(seg.out - seg.in)}s)｜信心：${c.confidence}</div>
+    `;
+    box.appendChild(div);
+  });
+  document.getElementById("sel-count").textContent = `已勾選 ${sel} / ${STATE.clips.length} 支`;
+  document.getElementById("exc-total").textContent = `${totalExc} 項待確認`;
+}
+
+function selectClip(idx) {
+  CUR_IDX = idx;
+  const c = STATE.clips[idx];
+  const seg = (c.segments || [])[0] || { in: 0, out: 0, crop: "game" };
+  document.getElementById("cur-clip-hdr").textContent = `${c.id} — ${c.title}`;
+  document.getElementById("cur-verdict").textContent = c.av_verdict || "";
+  document.getElementById("inp-title").value = c.title || "";
+  document.getElementById("inp-in").value = seg.in;
+  document.getElementById("inp-out").value = seg.out;
+  document.getElementById("inp-fmt").value = c.format || "horizontal";
+  document.getElementById("inp-crop").value = typeof seg.crop === "string" ? seg.crop : "game";
+  document.getElementById("inp-hdr").value = c.header_title || "";
+
+  const player = document.getElementById("player");
+  if (c.proxy_video) {
+    const fname = c.proxy_video.split(/[\\/]/).pop();
+    player.src = `/media/proxies/${encodeURIComponent(fname)}`;
+  } else {
+    player.removeAttribute("src");
+  }
+  renderExceptions(c);
+  renderList();
+}
+
+function renderExceptions(c) {
+  const box = document.getElementById("exc-list");
+  box.innerHTML = "";
+  const list = c.exceptions || [];
+  if (!list.length) {
+    box.innerHTML = `<div style="color:#86efac;font-size:13px;padding:12px;">✨ 此片段無系統警告例外，可直接確認交付。</div>`;
+    return;
+  }
+  list.forEach((e, ei) => {
+    const div = document.createElement("div");
+    div.className = "exc-card" + (e.resolved ? " resolved" : "");
+    div.innerHTML = `
+      <div style="font-weight:700;margin-bottom:4px;">[${e.kind}] @ ${fmtTs(e.at)}</div>
+      <div>${e.message}</div>
+      <div style="color:var(--muted);margin-top:4px;">${e.suggestion || ""}</div>
+      <div style="margin-top:6px;">
+        <button class="btn-sm" onclick="resolveExc(${ei})">${e.resolved ? "已確認" : "標記已確認"}</button>
+      </div>
+    `;
+    box.appendChild(div);
+  });
+}
+
+function renderSpeakers() {
+  const clusters = (STATE.speakers && STATE.speakers.clusters) || {};
+  const keys = Object.keys(clusters);
+  if (!keys.length) return;
+  document.getElementById("speaker-panel").style.display = "block";
+  const box = document.getElementById("speaker-list");
+  box.innerHTML = keys.map(k => `
+    <div style="display:flex;gap:6px;align-items:center;margin-bottom:6px;">
+      <audio controls style="height:28px;width:130px;" src="/media/speaker_samples/${encodeURIComponent(k)}.wav"></audio>
+      <input id="spk-${k}" placeholder="${k} 名字" style="flex:1;" />
+    </div>
+  `).join("") + `<button class="btn-sm" onclick="saveSpeakers()">套用說話者命名</button>`;
+}
+
+async function saveSpeakers() {
+  const clusters = (STATE.speakers && STATE.speakers.clusters) || {};
+  const map = {};
+  Object.keys(clusters).forEach(k => {
+    const v = document.getElementById("spk-" + k).value.trim();
+    if (v) map[k] = v;
+  });
+  await fetch("/api/speakers/rename", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify({ map }) });
+  alert("說話者命名已套用！");
+}
+
+function resolveExc(ei) {
+  STATE.clips[CUR_IDX].exceptions[ei].resolved = !STATE.clips[CUR_IDX].exceptions[ei].resolved;
+  saveState();
+  renderExceptions(STATE.clips[CUR_IDX]);
+  renderList();
+}
+
+function toggleClip(idx, checked) { STATE.clips[idx].selected = checked; saveState(); renderList(); }
+function updateField(k, v) { STATE.clips[CUR_IDX][k] = v; saveState(); renderList(); }
+function updateSeg(k, v) { STATE.clips[CUR_IDX].segments[0][k] = v; saveState(); renderList(); }
+
+async function saveState() {
+  await fetch("/api/review/save", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ clips: STATE.clips })
+  });
+}
+
+async function confirmAndDeliver() {
+  const btn = document.getElementById("deliver-btn");
+  btn.disabled = true;
+  const logEl = document.getElementById("deliver-log");
+  logEl.style.display = "block";
+  logEl.textContent = "送出後段全自動精修與 Premiere 交付指令...";
+  await fetch("/api/confirm_and_deliver", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ clips: STATE.clips })
+  });
+}
+
+async function pollStatus() {
+  try {
+    const r = await fetch("/api/deliver/status");
+    const d = await r.json();
+    updateBridgePill(d.bridge_connected);
+    if (d.deliver_status && d.deliver_status.log && d.deliver_status.log.length) {
+      const logEl = document.getElementById("deliver-log");
+      logEl.style.display = "block";
+      logEl.textContent = d.deliver_status.log.join("\n");
+      if (!d.deliver_status.running) document.getElementById("deliver-btn").disabled = false;
+    }
+  } catch (e) {}
+}
+
+document.addEventListener("keydown", (e) => {
+  if (["INPUT", "SELECT", "TEXTAREA"].includes(e.target.tagName)) return;
+  const p = document.getElementById("player");
+  if (e.code === "Space") { e.preventDefault(); p.paused ? p.play() : p.pause(); }
+  if (e.key === "j" || e.key === "J") p.currentTime = Math.max(0, p.currentTime - (e.shiftKey ? 0.1 : 1));
+  if (e.key === "l" || e.key === "L") p.currentTime += (e.shiftKey ? 0.1 : 1);
+});
+
+init();
+</script>
+</body>
+</html>

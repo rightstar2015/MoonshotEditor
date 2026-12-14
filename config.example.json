@@ -1,0 +1,96 @@
+{
+  "streamer_name": "範例主播",
+  "language": "zh-TW",
+  "scratch_dir": null,
+  "chat": {
+    "auto_detect": true,
+    "auto_offset": true,
+    "chat_offset_sec": null,
+    "chat_lag_sec": 8.0,
+    "cookies_from_browser": null,
+    "keywords": {
+      "草": 1.5,
+      "笑死": 2.0,
+      "www": 1.5,
+      "888": 1.2,
+      "神": 1.5,
+      "救命": 1.8,
+      "破防": 2.0,
+      "太神啦": 2.0,
+      "???": 1.2,
+      "？？？": 1.2,
+      "哇": 1.0,
+      "幹": 1.2,
+      "靠北": 1.5
+    }
+  },
+  "asr": {
+    "backend": "auto",
+    "sensevoice_model": "iic/SenseVoiceSmall",
+    "whisper_model": "large-v3-turbo",
+    "whisper_refine_model": "large-v3",
+    "separate_vocals": false,
+    "device": "auto",
+    "compute_type": "auto",
+    "chinese_convert": "s2twp",
+    "hotwords": [],
+    "text_replacements": {},
+    "low_confidence_logprob": -0.85,
+    "low_confidence_no_speech": 0.45
+  },
+  "auto_layout": {
+    "enabled": true,
+    "sample_count": 8,
+    "template_png": null,
+    "content_box": [0, 376, 1080, 1168],
+    "fallback_presets": {
+      "game": [0, 0, 1440, 1080],
+      "face": [1380, 420, 540, 660],
+      "game_pip": [0, 0, 1920, 1080],
+      "wide": [0, 0, 1920, 1080]
+    }
+  },
+  "intelligence": {
+    "provider": "local",
+    "ollama_base_url": "http://127.0.0.1:11434",
+    "ollama_text_model": "qwen2.5:7b",
+    "ollama_vision_model": "qwen2.5vl:7b",
+    "gemini_model": "gemini-2.5-flash",
+    "chunk_minutes": 15,
+    "overlap_minutes": 2,
+    "max_vertical": 8,
+    "max_horizontal": 5,
+    "proxy_width": 854,
+    "proxy_fps": 1.0,
+    "max_proxy_candidates": 15,
+    "max_token_budget": 120000
+  },
+  "speakers": {
+    "enabled": false,
+    "count": null,
+    "names": [],
+    "avatar_boxes": {},
+    "avatar_assets": {},
+    "llm_repair": true
+  },
+  "render": {
+    "vertical_size": [1080, 1920],
+    "target_lufs": -14.0,
+    "max_chars_vertical": 10,
+    "max_chars_horizontal": 12,
+    "fade_ms": 12,
+    "tighten_pause_sec": 0.65
+  },
+  "premiere_bridge": {
+    "host": "127.0.0.1",
+    "port": 8766,
+    "premiere_version": "2024",
+    "default_mogrt": null,
+    "avatar_track_start": 3,
+    "subtitle_track_start": 5
+  },
+  "studio": {
+    "host": "127.0.0.1",
+    "port": 8765
+  }
+}

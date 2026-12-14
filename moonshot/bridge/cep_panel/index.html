@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<title>MoonshotEditor Bridge</title>
+<style>
+  body { background: #1e1e1e; color: #e5e7eb; font-family: "Segoe UI", sans-serif; margin: 12px; font-size: 13px; }
+  .badge { display: inline-block; padding: 3px 8px; border-radius: 999px; font-weight: 600; font-size: 12px; }
+  .ok { background: #14532d; color: #86efac; }
+  .wait { background: #713f12; color: #fde047; }
+  #log { margin-top: 10px; background: #111; border: 1px solid #333; padding: 8px; height: 170px; overflow-y: auto; font-family: monospace; font-size: 11px; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+  <div style="display:flex;justify-content:space-between;align-items:center;">
+    <strong>MoonshotEditor Bridge</strong>
+    <span id="status" class="badge wait">等待連線...</span>
+  </div>
+  <div style="color:#9ca3af;margin-top:6px;">自動監聽本機 Clip Review 2.0（127.0.0.1:8765）</div>
+  <div id="log"></div>
+<script>
+const STUDIO_URL = "http://127.0.0.1:8765";
+const logEl = document.getElementById("log");
+const stEl = document.getElementById("status");
+
+function addLog(msg) {
+  const ts = new Date().toLocaleTimeString();
+  logEl.textContent = `[${ts}] ${msg}\n` + logEl.textContent;
+}
+
+function evalJSX(script) {
+  return new Promise((resolve) => {
+    if (window.__adobe_cep__) {
+      window.__adobe_cep__.evalScript(script, (res) => resolve(res));
+    } else {
+      resolve(JSON.stringify({ ok: false, detail: "非 Premiere CEP 環境" }));
+    }
+  });
+}
+
+async function poll() {
+  try {
+    const infoRaw = await evalJSX("moonshotPing()");
+    const resp = await fetch(`${STUDIO_URL}/api/bridge/poll`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: infoRaw || "{}"
+    });
+    if (!resp.ok) throw new Error("HTTP " + resp.status);
+    stEl.textContent = "已連線";
+    stEl.className = "badge ok";
+    const data = await resp.json();
+    if (data.job) {
+      addLog(`收到交付任務 ${data.job.job_id}（${data.job.clips.length} 支片段）...`);
+      const escaped = JSON.stringify(JSON.stringify(data.job));
+      const resRaw = await evalJSX(`moonshotDeliverPackage(${escaped})`);
+      addLog(`執行結果：${resRaw}`);
+      await fetch(`${STUDIO_URL}/api/bridge/ack`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ job_id: data.job.job_id, result: JSON.parse(resRaw || "{}") })
+      });
+    }
+  } catch (e) {
+    stEl.textContent = "等待 Studio";
+    stEl.className = "badge wait";
+  } finally {
+    setTimeout(poll, 1800);
+  }
+}
+poll();
+</script>
+</body>
+</html>

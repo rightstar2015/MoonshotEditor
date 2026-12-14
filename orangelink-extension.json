@@ -1,0 +1,20 @@
+{
+  "protocol": 1,
+  "id": "moonshot-editor",
+  "name": "MoonshotEditor 直播精華管線",
+  "version": "2.0.0",
+  "check": ["python", "orangelink_adapter.py", "check"],
+  "actions": [
+    {
+      "id": "find",
+      "label": "全自動分析並找精華候選 (MoonshotEditor V2)",
+      "applies_to": { "kinds": ["video"], "min_duration_sec": 600 },
+      "run": ["python", "orangelink_adapter.py", "find", "{request}", "{result}"],
+      "returns": "clips",
+      "options": [
+        { "id": "force", "label": "強制重新分析（忽略既有暫存）", "type": "bool", "default": false }
+      ]
+    }
+  ],
+  "ui": { "label": "開啟 Moonshot Studio (Clip Review 2.0)", "run": ["python", "orangelink_adapter.py", "ui"] }
+}

@@ -1,0 +1,17 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+references/client_style.md
+references/local_notes.md
+references/memory.json
+references/private_terms.txt
+config.json
+_work/
+_eval/
+*.log

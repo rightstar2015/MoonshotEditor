@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "moonshot-editor"
+version = "2.0.0"
+description = "Single-Gate Native Multimodal Vtuber Stream Highlights Pipeline & Premiere Pro Bridge"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "numpy>=1.26,<3",
+    "opencc-python-reimplemented>=0.1.7",
+    "jieba>=0.42.1",
+    "yt-dlp>=2026.1.1",
+    "faster-whisper>=1.1.0",
+    "Pillow>=10.0.0",
+]
+
+[project.optional-dependencies]
+sensevoice = ["funasr>=1.2.0", "modelscope>=1.20.0"]
+qwen-asr = ["qwen-asr"]
+gemini = ["google-genai>=1.0.0"]
+otio = ["opentimelineio>=0.17.0"]
+diarize = ["pyannote.audio>=3.3.0"]
+studio = ["fastapi>=0.115.0", "uvicorn>=0.32.0", "websockets>=13.0"]
+
+[project.scripts]
+moonshot = "moonshot.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["moonshot*"]
